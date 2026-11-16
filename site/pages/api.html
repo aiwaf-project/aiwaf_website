@@ -119,7 +119,7 @@ npm run aiwaf -- model info
 npm run aiwaf -- export aiwaf-export.json</code></pre>
 <p>Use Redis or another shared cache for consistent rate limiting across multiple Node processes. Without shared state, the in-memory fallback is process-local.</p>
 <p>In an application with the npm package installed, use <code>npx aiwaf --help</code>; the source commands above run from <code>js/</code>.</p>
-<p>These Node CLI commands operate on legacy stores. The explicit native engine has dedicated event files and model snapshots; its state is not managed or imported automatically by the legacy CLI. See <a href="{{ '/docs/javascript/operations#native-node-operations' | relative_url }}">native operations</a>.</p>
+<p>These Node CLI commands operate on legacy stores. The native engine uses these same stores when it runs from the regular options, which is the default, or with <code>stores: 'regular'</code>. With its own profile and no stores, it keeps dedicated event files and model snapshots that the legacy CLI doesn't manage. See <a href="{{ '/docs/javascript/operations#native-node-operations' | relative_url }}">native operations</a>.</p>
 <h2>Java</h2>
 <p>The package doesn't install an <code>aiwaf-cli</code> command. These examples use it as shorthand for <code>java -cp &lt;your-classpath&gt; com.aiwaf.cli.AiwafConsole</code>, so create your own launcher or run the class directly.</p>
 <pre><code class="language-bash">aiwaf-cli status

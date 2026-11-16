@@ -1,6 +1,49 @@
+<section class="section" id="release-1-2-0">
+<h2>1.2 release upgrade</h2>
+<p>The current versions are Python <code>1.2.2</code> with Rust/Python <code>0.2.10</code>, and Node.js <code>1.2.2</code> with WASM <code>0.2.7</code>. Java stays at <code>1.3.6</code>. Python requires <code>aiwaf-rust&gt;=0.2.10</code>, and npm declares <code>aiwaf-wasm ^0.2.7</code>. If you run 1.2.0 or 1.2.1, upgrade: see <a href="#release-1-2-fixes">fixes in 1.2.1 and 1.2.2</a>. This section also covers 1.1.9 (Node 1.1.6, Java 1.3.6), whose client-address change needs action behind some proxies.</p>
+<h3>Client addresses behind proxies (from 1.1.9)</h3>
+<p>Python, Node.js and Java read <code>X-Forwarded-For</code> and <code>X-Real-IP</code> only from a trusted proxy, and walk <code>X-Forwarded-For</code> from the right, stopping at the first untrusted address. Before 1.1.9 a client could choose its own address with that header, to evade blocks and rate limits or match an exempt IP. <code>CF-Connecting-IP</code> is no longer read.</p>
+<p><strong>Check before upgrading:</strong> loopback and private-network proxies are trusted by default in Python and Node.js (Java trusts loopback only). A proxy or CDN that connects from a public address, such as Cloudflare or a cloud load balancer, must be added to <code>AIWAF_TRUSTED_PROXIES</code>, or every visitor appears to come from the proxy. Behind Cloudflare, use <code>AIWAF_TRUSTED_PROXIES=default,cloudflare</code>. AIWAF logs a warning naming an untrusted peer that sends these headers. See <a href="{{ '/docs/configuration#trusted-proxies' | relative_url }}">trusted proxies</a>.</p>
+<h3>The native pipeline is the default</h3>
+<p>The existing middleware now runs as the Rust-owned native pipeline when the installed engine has every native feature and every setting carries over exactly. Nothing in the application changes. Otherwise it keeps the legacy middleware, as before.</p>
+<div class="table-wrap"><table><thead><tr><th>Runtime</th><th>What switches</th><th>To keep the legacy middleware</th></tr></thead><tbody>
+<tr><td>Django</td><td>The regular AIWAF classes in <code>MIDDLEWARE</code> run as one native middleware, at the position of the last of them, after sessions and authentication.</td><td><code>AIWAF_NATIVE_PIPELINE = False</code> in settings</td></tr>
+<tr><td>Flask</td><td><code>AIWAF(app)</code> installs the native pipeline with the stages its plan would register.</td><td><code>AIWAF_NATIVE_PIPELINE = False</code> in app config, or <code>AIWAF(app, native_pipeline=False)</code></td></tr>
+<tr><td>FastAPI</td><td><code>AIWAF(app)</code> adds the native middleware instead of the regular ones.</td><td><code>AIWAF(app, native_pipeline=False)</code></td></tr>
+<tr><td>Node.js</td><td><code>aiwaf(options)</code> returns the native middleware, with <code>aiwaf-wasm</code> 0.2.7 or newer.</td><td><code>AIWAF_NATIVE_PIPELINE: false</code> in the options</td></tr>
+</tbody></table></div>
+<p>Every runtime also honors the <code>AIWAF_NATIVE_PIPELINE=false</code> environment variable. AIWAF logs one line when it switches. Python's <code>aiwaf init</code> prints the native setup for the detected framework, whether the project switches automatically, and, if not, each setting that keeps it on the legacy middleware. To start the native pipeline explicitly from the existing settings, use <code>"from_settings"</code>: <code>AIWAF_CSV_PIPELINE = "from_settings"</code> in Django, <code>NativeAIWAF(app, "from_settings")</code> in Flask, <code>app.add_middleware(NativeAIWAFMiddleware, config="from_settings")</code> in FastAPI, or <code>AIWAF_NATIVE_PIPELINE: 'from_settings'</code> in Node.js. Each logs a report of what carried over.</p>
+<h3>What the native pipeline now shares with the legacy middleware</h3>
+<ul>
+<li><strong>Stores:</strong> it reads and writes the same blocklist, exemption, keyword and geo stores, including the Django ORM, so the admin, CLI commands and training see one set of data. Node.js uses its regular stores, or any object passed as <code>stores</code>. Answers are cached for <code>store_cache_seconds</code> (<code>storeCacheSeconds</code> in Node.js), default 5, so a block or exemption made in another worker can take that long to apply.</li>
+<li><strong>Shared rate limits:</strong> <code>rate_backend: "redis"</code> or Django's cache in Python, and <code>rateCounter</code> with <code>aiwaf.redisRateCounter(client)</code> in Node.js, count across workers. Rust still decides throttle and flood.</li>
+<li><strong>Path rules and the route manifest:</strong> <code>DISABLE</code>, <code>RATE_LIMIT</code> and the route checks saved by <code>init</code> run natively.</li>
+<li><strong>SQL monitor mode, UUID resolvers and models:</strong> <code>sql_mode: "monitor"</code> logs findings without blocking; Node.js takes <code>uuidResolver(uid, req)</code>; a model trained with aiwaf-rust or <code>aiwaf train</code> carries over.</li>
+<li><strong>Node.js uploads:</strong> multipart and binary bodies pass through unread, and AIWAF can run before the body parsers.</li>
+</ul>
+<h3>Performance</h3>
+<p>In local, single-process benchmarks with 50 repeat clients, AIWAF's own cost per request fell from about 3.2 ms to 0.2 ms on Django with the ORM, from 2.1 ms to 0.26 ms on Flask, and from 0.55 ms to 0.10 ms on Express. With a new client on every request the store cache can't help, and the gain is about half. Measure your own application under its real load.</p>
+<h3 id="release-1-2-fixes">Fixes in 1.2.1 and 1.2.2</h3>
+<p>1.2.0 switched existing applications to the native pipeline automatically. Some settings the regular middleware accepts stopped a site from starting after that switch. 1.2.1 and 1.2.2 fix those, and make both pipelines keep serving when storage fails.</p>
+<ul>
+<li><strong>Startup after the switch:</strong> a rate limit above the flood threshold, such as a path rule <code>{"PREFIX": "/", "RATE_LIMIT": {"MAX": 100}}</code> with the default threshold of 40, failed with <code>Invalid RATE_LIMIT for path rule</code>. Native now treats that limit as the threshold, which blocks at the same point. Mixed-case modes (<code>"BLOCK"</code>, <code>"IP"</code>) are read as the regular middleware reads them. Settings native can't represent, a Django <code>DummyCache</code> with the honeypot middleware, and a data directory that can't be written now keep the regular middleware, and <code>aiwaf init</code> says why.</li>
+<li><strong>Memory (aiwaf-rust 0.2.10):</strong> the native startup check of the request log read the whole log into memory and kept it. It now reads only the header row.</li>
+<li><strong>Storage failures:</strong> a store read that fails is logged and treated as not blocked or not exempt, a block that can't be written still denies the request, and a request log on a full disk no longer fails responses.</li>
+<li><strong>Node.js:</strong> if the native pipeline can't start, <code>aiwaf(options)</code> falls back to the regular middleware instead of ending the process. The regular middleware now passes storage errors to <code>next(error)</code> instead of ending the process, and handles a catch-all <code>*</code> route and route parameters such as <code>/users/:id</code>.</li>
+<li><strong>Flask:</strong> <code>AIWAF_USE_CSV</code> carries over to the native pipeline.</li>
+</ul>
+<h3>Upgrade steps</h3>
+<ol>
+<li>Install the engine before the host package: <code>aiwaf-rust 0.2.10</code> before Python <code>aiwaf 1.2.2</code>, <code>aiwaf-wasm 0.2.7</code> before npm <code>aiwaf 1.2.2</code>.</li>
+<li>Set <code>AIWAF_TRUSTED_PROXIES</code> if a proxy or CDN connects from a public address.</li>
+<li>Run <code>aiwaf init</code> (Python) or <code>aiwaf.nativeOptionsFromSettings(options).report()</code> (Node.js) to see whether the application will switch, and why not if it won't.</li>
+<li>In staging, check blocking, exemptions, rate limits and request logs, then restart every worker on the new versions. Native request logs go to <code>aiwaf_native_access.csv</code> in the regular log directory, which the Flask and FastAPI trainers read.</li>
+</ol>
+<p>See the <a href="https://github.com/aiwaf-project/aiwaf/blob/main/CHANGELOG.md">changelog</a> for every change.</p>
+</section>
 <section class="section" id="release-2026-10-13">
-<h2>October 2026 release upgrade</h2>
-<p>The published versions are Python <code>1.1.8</code>, Rust/Python <code>0.2.7</code>, Node.js <code>1.1.5</code>, WASM <code>0.2.5</code>, and Java <code>1.3.5</code>. Python requires <code>aiwaf-rust&gt;=0.2.7</code>, including the <code>TrainingEvidence</code> API. Node offline training requires the matching WASM receipt API.</p>
+<h2>October 2026 release upgrade (Python 1.1.8)</h2>
+<p>That release was Python <code>1.1.8</code>, Rust/Python <code>0.2.7</code>, Node.js <code>1.1.5</code>, WASM <code>0.2.5</code>, and Java <code>1.3.5</code>. Python requires <code>aiwaf-rust&gt;=0.2.7</code>, including the <code>TrainingEvidence</code> API. Node offline training requires the matching WASM receipt API.</p>
 <ol>
 <li>Back up policies, logs, models, and training evidence. Use the same absolute data and evidence directories for application workers and CLI trainers.</li>
 <li>Install the matching native companion before upgrading its host package: Rust before Python, WASM before Node. Preserve <code>training_evidence.json</code> and <code>node_training_evidence.json</code> across expiry, unblocking, restarts, and log rotation.</li>
