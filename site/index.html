@@ -76,6 +76,7 @@ description: "Official AIWAF documentation for Python, Node.js, Java, and Rust/W
         </div>
     </header>
 
+    <main>
     <section class="hero">
         <div class="container">
             <h1 class="hero-title">AI Web Application Firewall</h1>
@@ -94,19 +95,19 @@ description: "Official AIWAF documentation for Python, Node.js, Java, and Rust/W
 
             <div class="feature-grid">
                 <div class="feature-card">
-                    <h3 class="feature-title">AI-Powered Detection</h3>
+                    <h2 class="feature-title">AI-Powered Detection</h2>
                     <p>Optional Isolation Forest models score request behavior using a shared six-feature training schema.</p>
                 </div>
                 <div class="feature-card">
-                    <h3 class="feature-title">Real-time Protection</h3>
+                    <h2 class="feature-title">Real-time Protection</h2>
                     <p>Rate limits, header validation, IP reputation, keyword checks, and route policies run in your application middleware. Python and Node.js run each request through one Rust-owned engine by default, with existing settings and stores. <a href="{{ '/docs/python/architecture#native-csv-pipeline' | relative_url }}">Explore the architecture</a>.</p>
                 </div>
                 <div class="feature-card">
-                    <h3 class="feature-title">Injection Audit</h3>
+                    <h2 class="feature-title">Injection Audit</h2>
                     <p>Reads your Python, Node.js or Java source and reports where request input reaches SQL, commands, files, HTML or redirects, with SARIF output for code scanning. <a href="{{ '/docs/audit' | relative_url }}">Audit your code</a>.</p>
                 </div>
                 <div class="feature-card">
-                    <h3 class="feature-title">Adaptive Learning</h3>
+                    <h2 class="feature-title">Adaptive Learning</h2>
                     <p>Offline training uses configured request logs to update anomaly models and learned keywords after traffic thresholds are met.</p>
                 </div>
             </div>
@@ -138,17 +139,18 @@ description: "Official AIWAF documentation for Python, Node.js, Java, and Rust/W
     <!-- Sponsorship Section -->
     <div class="container" style="margin-top: 4rem; margin-bottom: 2rem;">
         <div class="sponsor-section" style="background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 15px; padding: 2rem; text-align: center; max-width: 800px; margin: 0 auto;">
-            <h3 style="color: #b0b0b0; font-size: 1rem; font-weight: 400; margin-bottom: 1.5rem; text-transform: uppercase; letter-spacing: 2px;">Proudly Sponsored By</h3>
+            <h2 style="color: var(--brand-muted, #526170); font-size: 1rem; font-weight: 400; margin-bottom: 1.5rem; text-transform: uppercase; letter-spacing: 2px;">Proudly Sponsored By</h2>
             <div style="display: flex; align-items: center; justify-content: center; gap: 1rem; flex-wrap: wrap;">
                 <img src="https://opensource.nyc3.cdn.digitaloceanspaces.com/attribution/assets/SVG/DO_Logo_horizontal_blue.svg"
                      alt="DigitalOcean"
                      style="height: 40px; filter: brightness(1.2);">
             </div>
-            <p style="color: #888; font-size: 0.9rem; margin-top: 1rem; line-height: 1.5;">
+            <p style="color: var(--brand-muted, #526170); font-size: 0.9rem; margin-top: 1rem; line-height: 1.5;">
                 DigitalOcean provides cloud infrastructure and hosting services that power AIWAF's development and deployment.
             </p>
         </div>
     </div>
+    </main>
 
 </body>
 </html>
