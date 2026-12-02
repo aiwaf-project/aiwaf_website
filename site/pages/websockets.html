@@ -156,7 +156,7 @@ await aiwaf.guardSocketIo(io, options);         // Socket.IO</code></pre>
 </section>
 
 <section class="section" id="java"><h2>Java</h2>
-<p>Java config: <code>websocketAllowedOrigins</code>, <code>websocketMaxConnectionsPerIp</code>, <code>websocketMaxMessages</code> and <code>websocketMessageWindowSeconds</code>. Spring reads <code>aiwaf.websocket.allowed-origins</code>, <code>aiwaf.websocket.max-connections-per-ip</code>, <code>aiwaf.websocket.max-messages</code> and <code>aiwaf.websocket.message-window-seconds</code>; structured config reads the same names under <code>security</code> (<code>websocket_allowed_origins</code> and so on). The handshake checks and message rate need Java 1.4.0.</p>
+<p>Java config: <code>websocketAllowedOrigins</code>, <code>websocketMaxConnectionsPerIp</code>, <code>websocketMaxMessages</code> and <code>websocketMessageWindowSeconds</code>. Spring reads <code>aiwaf.websocket.allowed-origins</code>, <code>aiwaf.websocket.max-connections-per-ip</code>, <code>aiwaf.websocket.max-messages</code> and <code>aiwaf.websocket.message-window-seconds</code>; structured config reads the same names under <code>security</code> (<code>websocket_allowed_origins</code> and so on). The handshake checks and message rate arrived in Java 1.4.0.</p>
 <h3>Spring WebSocket</h3>
 <pre><code class="language-java">AiwafWebSocketHandler guarded =
     new AiwafWebSocketHandler(chatHandler, config, session -&gt; isValid(session));
