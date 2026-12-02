@@ -108,11 +108,11 @@ description: "Comprehensive Java reference for aiwaf-java covering Spring/Servle
 <h1 class="page-title">AIWAF Java</h1>
 {% include _docs_source.html %}
 <p class="architecture-link"><a href="{{ '/docs/architecture' | relative_url }}">How AIWAF works: system architecture</a></p>
-<p>Java <code>1.3.6</code> is the latest version on Maven Central and is declared in <code>java/pom.xml</code>. It targets Java 17, Spring Framework 7.0, and Jakarta Servlet 6.1, and runs natively without Rust. Use the Maven dependency below once this version is published to Maven Central; source builds are available from the monorepo.</p>
+<p>Java <code>1.3.8</code> is the latest version on Maven Central and is declared in <code>java/pom.xml</code>. It targets Java 17, Spring Framework 7.0, and Jakarta Servlet 6.1, and runs natively without Rust. Use the Maven dependency below once this version is published to Maven Central; source builds are available from the monorepo.</p>
 <pre><code class="language-xml">&lt;dependency&gt;
   &lt;groupId&gt;io.github.aiwaf-project&lt;/groupId&gt;
   &lt;artifactId&gt;aiwaf-java&lt;/artifactId&gt;
-  &lt;version&gt;1.3.6&lt;/version&gt;
+  &lt;version&gt;1.3.8&lt;/version&gt;
 &lt;/dependency&gt;</code></pre>
 <h2>Current runtime capabilities</h2>
 <ul>
@@ -132,6 +132,7 @@ description: "Comprehensive Java reference for aiwaf-java covering Spring/Servle
 <li><a href="{{ '/docs/java/architecture' | relative_url }}">Architecture and models</a></li>
 <li><a href="{{ '/docs/java/operations' | relative_url }}">Redis operations and releases</a></li>
 </ul>
+<section class="section" id="websockets"><h2>WebSockets</h2><p>Servlet filters don't see WebSocket messages. Wrap Spring handlers in <code>AiwafWebSocketHandler</code>, and register Jakarta endpoints through <code>AiwafEndpoint.Handshake</code>, to check messages, handshakes and message rates. See <a href="{{ '/docs/websockets#java' | relative_url }}">WebSocket protection</a>.</p></section>
 </main>
     </div>
 </div>

@@ -99,7 +99,11 @@ description: "Official AIWAF documentation for Python, Node.js, Java, and Rust/W
                 </div>
                 <div class="feature-card">
                     <h3 class="feature-title">Real-time Protection</h3>
-                    <p>Rate limits, header validation, IP reputation, keyword checks, and route policies run in your application middleware. Python 1.2.2 and Node.js 1.2.2 run each request through one Rust-owned engine by default, with existing settings and stores. <a href="{{ '/docs/python/architecture#native-csv-pipeline' | relative_url }}">Explore the architecture</a>.</p>
+                    <p>Rate limits, header validation, IP reputation, keyword checks, and route policies run in your application middleware. Python and Node.js run each request through one Rust-owned engine by default, with existing settings and stores. <a href="{{ '/docs/python/architecture#native-csv-pipeline' | relative_url }}">Explore the architecture</a>.</p>
+                </div>
+                <div class="feature-card">
+                    <h3 class="feature-title">Injection Audit</h3>
+                    <p>Reads your Python, Node.js or Java source and reports where request input reaches SQL, commands, files, HTML or redirects, with SARIF output for code scanning. <a href="{{ '/docs/audit' | relative_url }}">Audit your code</a>.</p>
                 </div>
                 <div class="feature-card">
                     <h3 class="feature-title">Adaptive Learning</h3>

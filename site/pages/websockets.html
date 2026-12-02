@@ -1,0 +1,186 @@
+---
+layout: null
+permalink: "/docs/websockets/"
+title: "AIWAF WebSocket Protection | Messages, Handshakes, and Rate Limits"
+description: "Check WebSocket messages like request bodies, refuse handshakes by Origin, authorization and connections per address, and limit message rates, in Python, Node.js and Java."
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{{ page.title | escape }}</title>
+    <meta name="description" content="{{ page.description | escape }}">
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+    <link rel="canonical" href="{{ page.url | absolute_url }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="AIWAF Documentation">
+    <meta property="og:title" content="{{ page.title | escape }}">
+    <meta property="og:description" content="{{ page.description | escape }}">
+    <meta property="og:url" content="{{ page.url | absolute_url }}">
+    <meta property="og:image" content="{{ '/static/aiwaf-logo.png' | absolute_url }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ page.title | escape }}">
+    <meta name="twitter:description" content="{{ page.description | escape }}">
+    <meta name="twitter:image" content="{{ '/static/aiwaf-logo.png' | absolute_url }}">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"AIWAF Documentation","url":"{{ site.url | append: site.baseurl }}"}</script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Fira+Code:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%); color: #e0e0e0; line-height: 1.6; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 0 20px; }
+        .header { background: rgba(16,16,30,.9); border-bottom: 1px solid rgba(255,255,255,.1); position: fixed; top: 0; width: 100%; z-index: 1000; }
+        .header-content { display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; }
+        .logo { font-size: 2rem; font-weight: 800; background: linear-gradient(45deg,#ff6b6b,#4ecdc4,#45b7d1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .nav { display: flex; gap: 2rem; }
+        .nav-link { color: #e0e0e0; text-decoration: none; }
+        .main-content { display: grid; grid-template-columns: 300px 1fr; gap: 3rem; padding: 120px 0 3rem; }
+        .sidebar { background: rgba(16,16,30,.6); border-radius: 20px; padding: 2rem; height: fit-content; position: sticky; top: 120px; border: 1px solid rgba(255,255,255,.1); }
+        .sidebar-title { color: #4ecdc4; margin-bottom: 1rem; }
+        .sidebar-nav { list-style: none; }
+        .sidebar-nav li { margin-bottom: .5rem; }
+        .sidebar-nav a { color: #b0b0b0; text-decoration: none; padding: .5rem .9rem; border-radius: 10px; display: block; }
+        .sidebar-nav a.active, .sidebar-nav a:hover { background: rgba(78,205,196,.2); color: #4ecdc4; }
+        .content { background: rgba(16,16,30,.4); border-radius: 20px; padding: 2rem; border: 1px solid rgba(255,255,255,.1); }
+        .badge { background: linear-gradient(45deg,#5b2a86,#2a9d8f); display: inline-block; padding: .5rem .9rem; border-radius: 20px; margin-bottom: 1rem; }
+        .page-title { font-size: 2.6rem; font-weight: 900; margin-bottom: 1rem; background: linear-gradient(45deg,#ff6b6b,#4ecdc4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .section { background: rgba(0,0,0,.23); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 1.1rem; margin: 1rem 0; }
+        .section h2 { color: #ff6b6b; margin-bottom: .6rem; }
+        .section h3 { color: #4ecdc4; margin: .85rem 0 .35rem; }
+        ul, ol { padding-left: 1.2rem; }
+        li { margin-bottom: .35rem; }
+        code { font-family: 'Fira Code', monospace; color: #f6c177; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: .8rem; margin-top: .8rem; }
+        .stats { background: rgba(0,0,0,.24); border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: .8rem; }
+        .stats .k { color: #4ecdc4; font-size: .82rem; }
+        .stats .v { font-size: 1.2rem; font-weight: 800; }
+        .module-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px,1fr)); gap: .8rem; }
+        .module-card { background: rgba(0,0,0,.24); border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: .8rem; }
+        .module-card h4 { color: #4ecdc4; margin-bottom: .45rem; }
+        @media (max-width: 1024px) { .main-content { grid-template-columns: 1fr; } .sidebar { position: static; order: -1; } }
+
+</style>
+    <link rel="stylesheet" href="{{ '/static/docs-current.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/static/brand.css' | relative_url }}">
+</head>
+<body>
+<header class="header"><div class="container"><div class="header-content"><a class="brand-logo" href="{{ '/' | relative_url }}" aria-label="AIWAF home"><img src="{{ '/static/aiwaf-logo.png' | relative_url }}" alt="AIWAF" width="2172" height="724"></a>
+{% include _docs_search.html %}<nav class="nav"><a href="{{ '/' | relative_url }}" class="nav-link">Home</a><a href="{{ '/docs' | relative_url }}" class="nav-link">Documentation</a></nav></div></div></header>
+
+<div class="container"><div class="main-content">
+<aside class="sidebar"><h3 class="sidebar-title">Documentation</h3><ul class="sidebar-nav"><li><a href="{{ '/docs' | relative_url }}">Runtime guides</a></li><li><a href="{{ '/docs/architecture' | relative_url }}">Architecture</a></li><li><a href="{{ '/docs/configuration' | relative_url }}">Configuration</a></li><li><a href="{{ '/docs/migration' | relative_url }}">Migration</a></li><li><a href="{{ '/docs/websockets' | relative_url }}" class="active">WebSocket protection</a></li><li><a href="{{ '/docs/troubleshooting' | relative_url }}">Troubleshooting</a></li></ul></aside>
+<main class="content">
+
+<h1 class="page-title">WebSocket Protection</h1>
+{% include _docs_source.html %}
+<p>HTTP checks never see what a WebSocket carries after its handshake. AIWAF's WebSocket guards close that gap in three ways, in Python, Node.js and Java:</p>
+<ul>
+<li><strong>Messages</strong> are checked like request bodies: SQL injection, remote code execution and their disguises, and JSON messages by their values.</li>
+<li><strong>Handshakes</strong> are checked before your app hears of the connection: the Origin, your own authorization, and how many connections one client address holds open.</li>
+<li><strong>Message rate:</strong> each connection may send only so many messages in a window.</li>
+</ul>
+<p>Every check except the message check is off until you set it. Log events carry the rule and path, never the message.</p>
+
+<section class="section" id="messages"><h2>Message checks</h2>
+<p>A message with a finding closes the socket with <code>1008</code> (policy violation) and never reaches your handlers. A message larger than <code>AIWAF_PAYLOAD_MAX_BYTES</code> (Java <code>requestBodyInspectionBytes</code>) closes it with <code>1009</code>. A message sent in parts is checked whole: the parts are put together, up to that size, before any reach your handler.</p>
+<p>The guards follow <code>AIWAF_SQL_INJECTION_MODE</code>: <code>block</code> closes the socket, <code>monitor</code> logs the rule and passes the message, and <code>off</code> checks nothing. When it's unset, Python and Node.js follow <code>AIWAF_PROFILE</code>, so <code>AIWAF_PROFILE=monitor</code> logs without closing sockets. Java uses <code>config.applyProfile(...)</code>.</p>
+</section>
+
+<section class="section" id="handshakes"><h2>Handshake checks</h2>
+<div class="table-wrap"><table><thead><tr><th>Check</th><th>Setting</th><th>Rule</th></tr></thead><tbody>
+<tr><td>Origin</td><td><code>AIWAF_WEBSOCKET_ALLOWED_ORIGINS</code>: comma-separated, exact (<code>https://app.example.com</code>), any subdomain (<code>https://*.example.com</code>) or <code>*</code></td><td><code>websocket_origin</code></td></tr>
+<tr><td>Your authorization</td><td>an <code>authorize</code> hook passed to the guard; true lets the client in</td><td><code>websocket_unauthorized</code></td></tr>
+<tr><td>Connections per client address</td><td><code>AIWAF_WEBSOCKET_MAX_CONNECTIONS_PER_IP</code></td><td><code>websocket_connection_limit</code></td></tr>
+</tbody></table></div>
+<ul>
+<li>A handshake without an Origin header passes the origin check: browsers always send one, and other clients can send anything.</li>
+<li>Client addresses come through <code>AIWAF_TRUSTED_PROXIES</code>, as they do for HTTP requests.</li>
+<li>An <code>authorize</code> hook that throws lets no one in.</li>
+<li>In monitor mode a refusal is logged and the connection allowed.</li>
+</ul>
+</section>
+
+<section class="section" id="message-rate"><h2>Message rate</h2>
+<p><code>AIWAF_WEBSOCKET_MAX_MESSAGES</code> limits how many messages one connection may send in any <code>AIWAF_WEBSOCKET_MESSAGE_WINDOW_SECONDS</code> (default 10), over a sliding window. A client past it is closed with <code>1008</code> (rule <code>websocket_message_rate</code>); in monitor mode it's logged and the message passes. A message sent in parts counts once. The limit is its own setting, so <code>AIWAF_SQL_INJECTION_MODE=off</code> doesn't turn it off.</p>
+<p>The count is per connection. Set it together with <code>AIWAF_WEBSOCKET_MAX_CONNECTIONS_PER_IP</code> to bound what one address can send.</p>
+</section>
+
+<section class="section" id="python"><h2>Python</h2>
+<h3>FastAPI, Starlette and Django Channels</h3>
+<p><code>WebSocketGuard</code> is ASGI middleware, from <code>aiwaf.core.websocket</code> (also <code>aiwaf.fast.WebSocketGuard</code>). HTTP requests pass through it untouched.</p>
+<pre><code class="language-python">from aiwaf.core.websocket import WebSocketGuard
+
+async def check(scope):
+    return await session_is_valid(scope)  # sync or async
+
+app.add_middleware(
+    WebSocketGuard,
+    allowed_origins=["https://app.example.com"],
+    max_connections_per_ip=5,
+    authorize=check,
+    max_messages=30,
+    message_window=10,
+)</code></pre>
+<p>For Django Channels, wrap the ASGI application: <code>application = WebSocketGuard(ProtocolTypeRouter({...}))</code>. A refused handshake is closed on <code>websocket.connect</code>, before your consumer runs.</p>
+<h3>Flask-SocketIO</h3>
+<pre><code class="language-python">from aiwaf.flask.websocket import guard_socketio
+
+guard_socketio(
+    socketio,
+    allowed_origins=["https://app.example.com"],
+    max_connections_per_ip=5,
+    authorize=lambda request: request.cookies.get("session") is not None,
+    max_messages=30,
+)</code></pre>
+<p><code>guard_socketio</code> checks every event. <code>authorize</code> gets the handshake's Flask request, and a refused client is turned away before your <code>connect</code> handler runs. To check one handler only, put <code>@aiwaf_message()</code> under <code>@socketio.on(...)</code>. <code>inspect_message(data)</code> checks one message anywhere else.</p>
+</section>
+
+<section class="section" id="nodejs"><h2>Node.js</h2>
+<pre><code class="language-javascript">const aiwaf = require('aiwaf');
+
+const options = {
+  allowedOrigins: ['https://app.example.com'],
+  maxConnectionsPerIp: 5,
+  authorize: async req =&gt; isValidSession(req),
+  maxMessages: 30,
+  messageWindowSeconds: 10,
+};
+await aiwaf.guardWebSocketServer(wss, options); // ws
+await aiwaf.guardSocketIo(io, options);         // Socket.IO</code></pre>
+<ul>
+<li><strong>ws:</strong> a refused handshake gets <code>403</code> in <code>verifyClient</code>; your own <code>verifyClient</code> still runs after AIWAF's.</li>
+<li><strong>Socket.IO:</strong> refused in Engine.IO's <code>allowRequest</code>, before any namespace; your own <code>allowRequest</code> still runs.</li>
+<li>A client over the connection limit since its handshake was checked is closed with <code>1008</code> once connected.</li>
+</ul>
+<p><code>aiwaf.inspectMessage(data)</code> checks one message anywhere else.</p>
+</section>
+
+<section class="section" id="java"><h2>Java</h2>
+<p>Java config: <code>websocketAllowedOrigins</code>, <code>websocketMaxConnectionsPerIp</code>, <code>websocketMaxMessages</code> and <code>websocketMessageWindowSeconds</code>. Spring reads <code>aiwaf.websocket.allowed-origins</code>, <code>aiwaf.websocket.max-connections-per-ip</code>, <code>aiwaf.websocket.max-messages</code> and <code>aiwaf.websocket.message-window-seconds</code>; structured config reads the same names under <code>security</code> (<code>websocket_allowed_origins</code> and so on). The handshake checks and message rate need Java 1.4.0.</p>
+<h3>Spring WebSocket</h3>
+<pre><code class="language-java">AiwafWebSocketHandler guarded =
+    new AiwafWebSocketHandler(chatHandler, config, session -&gt; isValid(session));
+registry.addHandler(guarded, "/ws")
+    .addInterceptors(guarded.handshakeInterceptor(request -&gt; isValid(request)));</code></pre>
+<p>The wrapper asks Spring for whole messages. On its own it closes a refused session with <code>1008</code> after the upgrade, before your handler's <code>afterConnectionEstablished</code>. Its <code>handshakeInterceptor(...)</code> refuses with HTTP <code>403</code> before the upgrade instead: an Origin not allowed, a request the hook turns away, and an address already at the connection limit. The two share one connection count.</p>
+<h3>Jakarta WebSocket</h3>
+<pre><code class="language-java">ServerEndpointConfig.Builder.create(AiwafEndpoint.class, "/chat")
+    .configurator(new AiwafEndpoint.Handshake(new ChatEndpoint(), config, request -&gt; isValid(request)))
+    .build();</code></pre>
+<p>An Origin not allowed is refused with <code>403</code> during the handshake; authorization and the connection limit close with <code>1008</code> before your endpoint's <code>onOpen</code>. The client address is read from Tomcat's handshake request; on a container where it can't be, the limit isn't applied and a warning says so once. To check messages only, return <code>new AiwafEndpoint(endpoint, config)</code> from your own configurator.</p>
+<p>In an annotated <code>@ServerEndpoint</code>, take whole messages, call <code>AiwafMessageCore.check(message, config, path)</code> in <code>@OnMessage</code>, and close with <code>AiwafMessageCore.closeCode(rule)</code> when it returns a rule.</p>
+</section>
+
+<section class="section" id="limits"><h2>What the guards don't do</h2>
+<ul>
+<li>They don't authenticate users themselves: <code>authorize</code> is where your session or token check goes.</li>
+<li>Messages your server sends to clients aren't checked.</li>
+<li>Counts are per process. With several workers or servers behind a load balancer, each keeps its own connection and message counts; set limits at the proxy too if you need a shared bound.</li>
+</ul>
+<p>The guards are tested against real servers: Starlette, Flask-SocketIO's test server, <code>ws</code> and Socket.IO with their clients, and Tomcat with Spring and Jakarta endpoints and the JDK client.</p>
+</section>
+
+</main>
+</div></div>
+</body>
+</html>

@@ -1,6 +1,70 @@
+<section class="section" id="release-1-3">
+<h2>1.3 release upgrade (1.2.6 to 1.3.6)</h2>
+<p>The current versions are Python <code>1.3.6</code> with Rust/Python <code>0.2.20</code>, and Node.js <code>1.3.6</code> with WASM <code>0.2.16</code>. Python requires <code>aiwaf-rust&gt;=0.2.20</code>, and npm declares <code>aiwaf-wasm ^0.2.16</code>. Java <code>1.4.0</code> is prepared and carries the Java side of everything below; Maven Central has <code>1.3.8</code>. This section covers Python 1.2.6 to 1.3.6 (Node.js 1.2.5 to 1.3.6).</p>
+<h3>Renamed list files</h3>
+<p>The CSV list files are now <code>allowlist.csv</code> and <code>blocklist.csv</code>. A data directory that still has <code>whitelist.csv</code> or <code>blacklist.csv</code> has them renamed the first time AIWAF opens it. Upgrade every process that shares a data directory together: an older one would start a fresh <code>blacklist.csv</code> beside the moved file. The earlier names of modules, classes, functions, settings and CLI words still work. The Django model keeps its registered name <code>BlacklistEntry</code>, so existing migrations are unaffected; use <code>BlocklistEntry</code> in code.</p>
+<h3>Profiles and monitor mode</h3>
+<p><code>AIWAF_PROFILE</code> picks a preset: <code>balanced</code> keeps every default, <code>strict</code> halves the rate and flood limits and turns on UUID scoring, header validation and the method policy, and <code>monitor</code> is a dry run that logs what would be blocked and blocks nothing. Settings you give explicitly win. Since 1.3.6, monitor mode runs inside the native pipeline too, with its rate and honeypot state kept apart from the live counters. See <a href="{{ '/docs/configuration#profiles' | relative_url }}">profiles</a>.</p>
+<h3>More attacks found</h3>
+<ul>
+<li><strong>Remote code execution:</strong> Log4Shell lookups, Shellshock, serialized Java, pickle, PHP and .NET objects, unsafe YAML tags, OGNL and SpEL, template escapes, webshell code, script uploads and prototype pollution, in every value, path segment and header, also after escapes, entities and base64 are undone.</li>
+<li><strong>Command injection:</strong> probe and timing commands chained onto a value (<code>x;id</code>, <code>$(sleep 5)</code>) are blocked on every route; ordinary text such as <code>name; id</code> passes.</li>
+<li><strong>Bodies:</strong> multipart forms (field names, text fields and uploaded files), gzip, deflate and (Node.js) Brotli bodies are checked. A body that inflates past <code>AIWAF_PAYLOAD_MAX_BYTES</code>, or arrives in an encoding AIWAF can't read, is refused with <code>413</code>. Every header is checked; more than 256 headers or cookies is refused.</li>
+<li><strong>Route checks</strong> for input that reaches HTML, redirects, LDAP, XPath, XML parsers, regular expressions and object keys.</li>
+</ul>
+<h3>WebSocket protection</h3>
+<p>Each message a client sends is checked like a request body, and since 1.3.6 the guards also check the handshake (Origin, an authorize hook, connections per address) and each connection's message rate. See <a href="{{ '/docs/websockets' | relative_url }}">WebSocket protection</a>.</p>
+<h3>Route input lists, strict inputs and route schemas</h3>
+<p><code>aiwaf init</code> now saves what each route reads from the query and body, per method, with types and nested keys, and says why a list is incomplete. The engines use it two ways, both off or logging by default:</p>
+<ul>
+<li><strong>Route schemas</strong> (<code>AIWAF_ROUTE_SCHEMA_MODE</code>, <code>monitor</code> by default): a typed input sent with another type is <code>schema_type_mismatch</code>, and an SQL finding that comes only from inputs the schema clears is cleared.</li>
+<li><strong>Strict inputs</strong> (<code>AIWAF_STRICT_INPUTS</code>, off by default): on a route whose list is complete, a name it never reads is <code>schema_unexpected_input</code>.</li>
+</ul>
+<p>See <a href="{{ '/docs/configuration#route-inputs' | relative_url }}">route inputs</a>.</p>
+<h3>Dependencies</h3>
+<ul>
+<li>Python's floors are raised to <code>requests&gt;=2.32.4</code>, <code>Django&gt;=5.2</code>, <code>fastapi&gt;=0.116.1</code> and <code>starlette&gt;=0.47.2</code>, so a fresh install can't pick releases missing security fixes.</li>
+<li>aiwaf-rust moved to PyO3 0.29.3, which security scanners no longer flag.</li>
+<li>Node.js loads without <code>sqlite3</code>'s native binary, which npm 12 doesn't build unless the app approves its install script. One warning names the fix.</li>
+</ul>
+<h3>Upgrade steps</h3>
+<ol>
+<li>Upgrade the engine with the host package: <code>pip install -U aiwaf</code> brings <code>aiwaf-rust</code> 0.2.20, and <code>npm install aiwaf@latest</code> brings <code>aiwaf-wasm</code> 0.2.16.</li>
+<li>Stop every process that uses the data directory, upgrade them all, then start them, so the list files are renamed once.</li>
+<li>Run <code>aiwaf init</code> again to save per-method input lists and types. Leave <code>AIWAF_ROUTE_SCHEMA_MODE</code> at <code>monitor</code> and watch the logs before setting <code>enforce</code> or turning on <code>AIWAF_STRICT_INPUTS</code>.</li>
+<li>To try new settings safely, run with <code>AIWAF_PROFILE=monitor</code> first.</li>
+</ol>
+<p>See the <a href="https://github.com/aiwaf-project/aiwaf/blob/main/CHANGELOG.md">changelog</a> for every change.</p>
+</section>
+<section class="section" id="release-1-2-5">
+<h2>1.2.5 release upgrade</h2>
+<p>That release was Python <code>1.2.5</code> with Rust/Python <code>0.2.12</code>, Node.js <code>1.2.4</code> with WASM <code>0.2.9</code>, and Java <code>1.3.8</code>. Python required <code>aiwaf-rust&gt;=0.2.12</code>, and npm declared <code>aiwaf-wasm ^0.2.9</code>. They cover the changes of Python 1.2.3 to 1.2.5. npm <code>aiwaf</code> 1.2.3 was never released, so 1.2.4 is the first Node.js release with them.</p>
+<h3>Injection audit</h3>
+<p>The source audit now measures at +100 on the OWASP Benchmark for Java and Python, up from about +3, reports XSS, redirects, LDAP, XPath, XXE and ReDoS (and prototype pollution in Node.js), recognises GraphQL, tRPC, server actions, WebFlux and WebSocket input, follows input across files and classes, respects validation checks, and adds <code>--format sarif</code>, <code>--baseline</code> and <code>aiwaf: ignore</code> comments for CI. Expect different findings than before: many false alarms are gone, and new kinds of finding appear. See <a href="{{ '/docs/audit' | relative_url }}">the injection audit</a>.</p>
+<h3>More applications run the native pipeline</h3>
+<ul>
+<li><strong>Settings that carry over:</strong> Node.js login path prefixes, header limits, user-agent lists, keyword exemptions and per-method header rules; Python header limits, path keywords, <code>AIWAF_WINDOW_SECONDS</code>, per-method required headers and FastAPI's log format no longer keep an app on the regular middleware. Python and Node.js say why when one does.</li>
+<li><strong>Logging beside native:</strong> Django's regular logger middleware may be listed anywhere among the AIWAF middleware, or turned on with <code>AIWAF_MIDDLEWARE_LOGGING</code>. FastAPI logs requests with a plain ASGI logger beside the native pipeline.</li>
+<li><strong>Fallback:</strong> if a native pipeline chosen automatically can't start, Python runs the regular middleware instead, as Node.js already did.</li>
+</ul>
+<h3>Fixes</h3>
+<ul>
+<li><strong>FastAPI:</strong> the model set by <code>ai_anomaly.model_path</code> or <code>AIWAF_MODEL_PATH</code> is loaded, and route discovery includes mounted and parameterized routes.</li>
+<li><strong>Django:</strong> as the native pipeline, requests are saved to <code>RequestLog</code> for <code>aiwaf train</code> when there's no access log to train from, and the model waits for <code>AIWAF_MIN_AI_LOGS</code> logs, as with the regular middleware. UUID blocks come from <code>process_view</code>, where other middleware's request hooks run first.</li>
+<li><strong>Node.js:</strong> default login prefixes for the relaxed form-timing threshold are back; an app with geo blocking that ran as the native pipeline blocks by country again; store methods and the native header check answer as the regular middleware does.</li>
+<li><strong>Java:</strong> CSV and file storage read their file again only when it changed.</li>
+</ul>
+<h3>Upgrade steps</h3>
+<ol>
+<li>Upgrade the engine with the host package: <code>pip install -U aiwaf</code> brings <code>aiwaf-rust</code> 0.2.12, and <code>npm install aiwaf@latest</code> brings <code>aiwaf-wasm</code> 0.2.9.</li>
+<li>Run <code>aiwaf init</code> (Python) or <code>aiwaf.nativeOptionsFromSettings(options).report()</code> (Node.js) to see whether the app now runs the native pipeline.</li>
+<li>If you run the audit in CI, save a fresh JSON report and pass it as <code>--baseline</code> before turning on <code>--fail-on-findings</code>.</li>
+</ol>
+<p>See the <a href="https://github.com/aiwaf-project/aiwaf/blob/main/CHANGELOG.md">changelog</a> for every change.</p>
+</section>
 <section class="section" id="release-1-2-0">
-<h2>1.2 release upgrade</h2>
-<p>The current versions are Python <code>1.2.2</code> with Rust/Python <code>0.2.10</code>, and Node.js <code>1.2.2</code> with WASM <code>0.2.7</code>. Java stays at <code>1.3.6</code>. Python requires <code>aiwaf-rust&gt;=0.2.10</code>, and npm declares <code>aiwaf-wasm ^0.2.7</code>. If you run 1.2.0 or 1.2.1, upgrade: see <a href="#release-1-2-fixes">fixes in 1.2.1 and 1.2.2</a>. This section also covers 1.1.9 (Node 1.1.6, Java 1.3.6), whose client-address change needs action behind some proxies.</p>
+<h2>1.2.0 to 1.2.2 release upgrade</h2>
+<p>That release was Python <code>1.2.2</code> with Rust/Python <code>0.2.10</code>, and Node.js <code>1.2.2</code> with WASM <code>0.2.7</code>; Java stayed at <code>1.3.6</code>. If you run 1.2.0 or 1.2.1, see <a href="#release-1-2-fixes">fixes in 1.2.1 and 1.2.2</a>. This section also covers 1.1.9 (Node 1.1.6, Java 1.3.6), whose client-address change needs action behind some proxies.</p>
 <h3>Client addresses behind proxies (from 1.1.9)</h3>
 <p>Python, Node.js and Java read <code>X-Forwarded-For</code> and <code>X-Real-IP</code> only from a trusted proxy, and walk <code>X-Forwarded-For</code> from the right, stopping at the first untrusted address. Before 1.1.9 a client could choose its own address with that header, to evade blocks and rate limits or match an exempt IP. <code>CF-Connecting-IP</code> is no longer read.</p>
 <p><strong>Check before upgrading:</strong> loopback and private-network proxies are trusted by default in Python and Node.js (Java trusts loopback only). A proxy or CDN that connects from a public address, such as Cloudflare or a cloud load balancer, must be added to <code>AIWAF_TRUSTED_PROXIES</code>, or every visitor appears to come from the proxy. Behind Cloudflare, use <code>AIWAF_TRUSTED_PROXIES=default,cloudflare</code>. AIWAF logs a warning naming an untrusted peer that sends these headers. See <a href="{{ '/docs/configuration#trusted-proxies' | relative_url }}">trusted proxies</a>.</p>

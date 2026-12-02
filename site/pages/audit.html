@@ -1,0 +1,218 @@
+---
+layout: null
+permalink: "/docs/audit/"
+title: "AIWAF Injection Audit | Find Where Request Input Reaches SQL, Commands and Files"
+description: "Static analysis for Python, Node.js and Java that reports where request input reaches dangerous operations, with SARIF output for code scanning."
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{{ page.title | escape }}</title>
+    <meta name="description" content="{{ page.description | escape }}">
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+    <link rel="canonical" href="{{ page.url | absolute_url }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="AIWAF Documentation">
+    <meta property="og:title" content="{{ page.title | escape }}">
+    <meta property="og:description" content="{{ page.description | escape }}">
+    <meta property="og:url" content="{{ page.url | absolute_url }}">
+    <meta property="og:image" content="{{ '/static/aiwaf-logo.png' | absolute_url }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ page.title | escape }}">
+    <meta name="twitter:description" content="{{ page.description | escape }}">
+    <meta name="twitter:image" content="{{ '/static/aiwaf-logo.png' | absolute_url }}">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"AIWAF Documentation","url":"{{ site.url | append: site.baseurl }}"}</script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Fira+Code:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%); color: #e0e0e0; line-height: 1.6; overflow-x: hidden; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 0 20px; }
+        .header { background: rgba(16, 16, 30, 0.9); backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255, 255, 255, 0.1); position: fixed; top: 0; width: 100%; z-index: 1000; transition: all 0.3s ease; }
+        .header-content { display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; }
+        .logo { font-size: 2rem; font-weight: 800; background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1); background-size: 200% 200%; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; animation: gradientShift 3s ease-in-out infinite; }
+        @keyframes gradientShift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+        .nav { display: flex; gap: 2rem; }
+        .nav-link { color: #e0e0e0; text-decoration: none; padding: 0.5rem 1rem; border-radius: 50px; transition: all 0.3s ease; }
+        .nav-link:hover { color: #4ecdc4; transform: translateY(-2px); }
+        .main-content { display: grid; grid-template-columns: 300px 1fr; gap: 3rem; padding: 120px 0 3rem; position: relative; }
+        .sidebar { background: rgba(16, 16, 30, 0.6); backdrop-filter: blur(10px); border-radius: 20px; padding: 2rem; height: fit-content; position: sticky; top: 120px; border: 1px solid rgba(255, 255, 255, 0.1); }
+        .sidebar-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 1.5rem; color: #4ecdc4; }
+        .sidebar-nav { list-style: none; }
+        .sidebar-nav li { margin-bottom: 0.5rem; }
+        .sidebar-nav a { color: #b0b0b0; text-decoration: none; padding: 0.5rem 1rem; border-radius: 10px; display: block; transition: all 0.3s ease; }
+        .sidebar-nav a:hover { background: rgba(78, 205, 196, 0.2); color: #4ecdc4; transform: translateX(5px); }
+        .content { background: rgba(16, 16, 30, 0.4); backdrop-filter: blur(10px); border-radius: 20px; padding: 3rem; border: 1px solid rgba(255, 255, 255, 0.1); }
+        .doc-card { background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 15px; padding: 2rem; margin-bottom: 2rem; transition: all 0.3s ease; }
+        .doc-card:hover { transform: translateY(-5px); border-color: rgba(78, 205, 196, 0.5); box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3); }
+        .doc-card h3 { color: #ff6b6b; margin-bottom: 1rem; font-size: 1.5rem; }
+        .doc-card a { color: #4ecdc4; text-decoration: none; font-weight: 600; }
+        .doc-card a:hover { text-decoration: underline; }
+        .page-title { font-size: 3rem; font-weight: 900; margin-bottom: 2rem; background: linear-gradient(45deg, #ff6b6b, #4ecdc4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        @media (max-width: 1024px) { .main-content { grid-template-columns: 1fr; } .sidebar { position: static; order: -1; } }
+
+</style>
+    <link rel="stylesheet" href="{{ '/static/docs-current.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/static/brand.css' | relative_url }}">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <a class="brand-logo" href="{{ '/' | relative_url }}" aria-label="AIWAF home"><img src="{{ '/static/aiwaf-logo.png' | relative_url }}" alt="AIWAF" width="2172" height="724"></a>
+{% include _docs_search.html %}
+                <nav class="nav">
+                    <a href="{{ '/' | relative_url }}" class="nav-link">Home</a>
+                    <a href="{{ '/docs' | relative_url }}" class="nav-link">Documentation</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+
+    <div class="container">
+        <div class="main-content">
+            <aside class="sidebar">
+                <h3 class="sidebar-title">Documentation</h3>
+                <ul class="sidebar-nav">
+                    <li><a href="{{ '/docs/contents#tutorials' | relative_url }}">Tutorials</a></li>
+                    <li><a href="{{ '/docs/contents#topics' | relative_url }}">Topic guides</a></li>
+                    <li><a href="{{ '/docs/contents#howto' | relative_url }}">How-to guides</a></li>
+                    <li><a href="{{ '/docs/contents#reference' | relative_url }}">Reference</a></li>
+                    <li><a href="{{ '/docs/contents' | relative_url }}">Full contents</a></li>
+                    <li><a href="{{ '/docs/architecture' | relative_url }}">System Architecture</a></li>
+                    <li><a href="{{ '/docs/python' | relative_url }}">Python</a></li>
+                    <li><a href="{{ '/docs/javascript' | relative_url }}">JavaScript</a></li>
+                    <li><a href="{{ '/docs/php' | relative_url }}">PHP (Legacy)</a></li>
+                    <li><a href="{{ '/docs/java' | relative_url }}">Java</a></li>
+                    <li><a href="{{ '/docs/rust' | relative_url }}">Rust Accelerator</a></li>
+                </ul>
+            </aside>
+
+            <main class="content">
+<h1 class="page-title">Injection audit</h1>
+{% include _docs_source.html %}
+<p class="docs-lead"><code>audit</code> reads your source code and reports where request input can reach a dangerous operation: SQL, shell commands, file paths, outbound requests, HTML output, redirects and more. It parses files without running them, and it doesn't change how requests are handled. Python, Node.js and Java each have their own analyser.</p>
+
+<section class="section" id="run"><h2>Run an audit</h2>
+<pre><code class="language-bash">aiwaf audit path/to/app                                    # Python
+npx aiwaf audit path/to/app                                # Node.js
+java -cp &lt;classpath&gt; com.aiwaf.cli.AiwafConsole audit src  # Java, needs a JDK</code></pre>
+<p>Each finding names the file and line, the kind of operation, the call, the request input that reaches it, and the function that handles the request:</p>
+<pre><code>app/views.py:12: sql (high confidence) request.GET['q'] reaches cursor.execute in search
+Scanned 48 files and found 1 possible injection paths.</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Option</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>--format text|json|sarif</code></td><td>Readable text (the default), the shared JSON report, or SARIF 2.1.0 for code scanning</td></tr>
+<tr><td><code>--output &lt;file&gt;</code></td><td>Writes the report to a file instead of standard output</td></tr>
+<tr><td><code>--include-tests</code></td><td>Also scans test files and folders, which are skipped by default</td></tr>
+<tr><td><code>--fail-on-findings</code></td><td>Exits with status 1 when anything is found, for CI</td></tr>
+<tr><td><code>--baseline &lt;file&gt;</code></td><td>Leaves out findings already in an earlier JSON report</td></tr>
+<tr><td><code>--manifest &lt;file&gt;</code></td><td>Saves the findings into a route manifest; see <a href="#route-checks">route checks</a></td></tr>
+</tbody></table></div>
+<p>The exit status is 0 when the scan completes, 1 with <code>--fail-on-findings</code> when something is found, and 2 for a bad path or argument. A finding is a path worth reading, not a confirmed vulnerability: a reverse proxy, for example, is reported for its upstream request, because forwarding input is its job.</p></section>
+
+<section class="section" id="operations"><h2>What it reports</h2>
+<div class="table-wrap"><table><thead><tr><th>Operation</th><th>Examples</th></tr></thead><tbody>
+<tr><td><code>sql</code>, <code>nosql</code></td><td><code>cursor.execute</code>, <code>db.query</code>, <code>jdbcTemplate.update</code>, <code>collection.find</code></td></tr>
+<tr><td><code>command</code></td><td><code>os.system</code>, <code>subprocess.run(..., shell=True)</code>, <code>exec</code>, <code>Runtime.exec</code>, <code>ProcessBuilder</code></td></tr>
+<tr><td><code>path</code></td><td><code>open</code>, <code>fs.readFile</code>, <code>new File</code>, <code>pathlib</code> paths, <code>file:</code> URIs</td></tr>
+<tr><td><code>ssrf</code></td><td><code>requests.get</code>, <code>fetch</code>, <code>RestTemplate</code></td></tr>
+<tr><td><code>code</code>, <code>template</code>, <code>deserialization</code></td><td><code>eval</code>, <code>render_template_string</code>, <code>pickle.loads</code>, <code>yaml.load</code></td></tr>
+<tr><td><code>xss</code></td><td>Text returned from a Flask view, <code>HttpResponse</code>, <code>mark_safe</code>, Express <code>res.send</code>, Koa <code>ctx.body</code>, Java <code>response.getWriter()</code></td></tr>
+<tr><td><code>redirect</code></td><td><code>redirect</code>, <code>res.redirect</code>, <code>sendRedirect</code></td></tr>
+<tr><td><code>ldap</code>, <code>xpath</code></td><td>LDAP <code>search</code> filters, <code>xpath</code>, <code>XPath.evaluate</code></td></tr>
+<tr><td><code>xxe</code></td><td>XML parsers with external entities turned on</td></tr>
+<tr><td><code>redos</code></td><td>Regular expressions built from input, as in <code>re.compile(value)</code> or <code>new RegExp(value)</code></td></tr>
+<tr><td><code>prototype</code> (Node.js)</td><td><code>obj[key] = value</code> with a key from input, <code>_.merge</code> of a request body</td></tr>
+</tbody></table></div>
+<p>Header injection isn't reported: Node.js, Werkzeug, Django and servlet containers reject newlines in header values.</p></section>
+
+<section class="section" id="frameworks"><h2>Where input comes from</h2>
+<div class="table-wrap"><table><thead><tr><th>Language</th><th>Request input it recognises</th></tr></thead><tbody>
+<tr><td>Python</td><td>Django, Flask and FastAPI views; Graphene, Strawberry and Ariadne resolvers; FastAPI WebSockets, Django Channels consumers and Flask-SocketIO handlers</td></tr>
+<tr><td>Node.js</td><td>Express, Fastify, Hapi, Koa, NestJS (including <code>@Args</code> and <code>@MessageBody</code>), Next.js routes and server actions, Remix loaders, tRPC <code>input</code>, GraphQL resolver maps, AdonisJS, Sails, ws and Socket.IO</td></tr>
+<tr><td>Java</td><td>Spring MVC and WebFlux, Spring GraphQL <code>@Argument</code>, Netflix DGS <code>@InputArgument</code>, Jakarta Servlet, JAX-RS, <code>@MessageMapping</code> and <code>@OnMessage</code></td></tr>
+</tbody></table></div>
+<p>Route values the framework has already converted to numbers, booleans, dates or UUIDs don't count as input: Python parameters typed <code>int</code> or <code>UUID</code>, Flask <code>&lt;int:id&gt;</code> converters, NestJS <code>ParseIntPipe</code>, and Spring parameters typed <code>Long</code> or <code>UUID</code>.</p></section>
+
+<section class="section" id="following"><h2>How far it follows input</h2>
+<ul>
+<li><strong>Helpers and return values:</strong> input passed to a helper is followed into it, and a helper that returns input carries it back. Helpers are followed three calls deep.</li>
+<li><strong>Other files and classes:</strong> relative imports and <code>require()</code>, Node.js <code>tsconfig.json</code> or <code>jsconfig.json</code> <code>paths</code> and <code>baseUrl</code>, workspace packages, and methods on instances of the project's classes, through constructors, typed fields and parameters, NestJS constructor injection and FastAPI <code>Depends</code>. A finding in another file names the handler's file in <code>entry_file</code>.</li>
+<li><strong>Collections and objects:</strong> lists and dicts filled with input, followed by key and position, so <code>m['safe']</code> isn't confused with <code>m['input']</code>; objects that keep input in a field.</li>
+<li><strong>Callbacks and state:</strong> <code>.then()</code>, <code>.map()</code> and Java lambdas; values middleware keeps on the request or <code>flask.g</code>; request and session attributes.</li>
+<li><strong>Values known before running:</strong> a condition, <code>switch</code> or <code>match</code> on a value decided in the code takes only the branch that runs.</li>
+</ul>
+<p>A helper called with the same input from many routes is walked once, and its findings are recorded for each route. In a test project of 400 routes sharing 512 database calls, a scan took 0.7 seconds in Node.js, 1.1 seconds in Python and 1.7 seconds in Java.</p></section>
+
+<section class="section" id="checks"><h2>Checks and encoders</h2>
+<p>A check that returns or throws when a value fails makes the value safe for what follows:</p>
+<pre><code class="language-python">def view(request):
+    name = request.GET["name"]
+    if not name.isalnum():
+        return HttpResponseBadRequest()
+    os.system("lookup " + name)  # not reported</code></pre>
+<p>Regex tests, allowlists (<code>value in ALLOWED</code>, <code>ALLOWED.includes(value)</code>), comparisons with a literal, <code>url_has_allowed_host_and_scheme</code>, numeric checks and schemas that only accept numbers or UUIDs count. A <code>'..'</code> check makes a value safe for file paths only. A denylist doesn't count: <code>if name in KNOWN: continue</code> skips some values but lets the rest through.</p>
+<p>Encoders make a value safe only for what they encode for:</p>
+<div class="table-wrap"><table><thead><tr><th>Encoder</th><th>Safe for</th></tr></thead><tbody>
+<tr><td><code>int()</code>, <code>parseInt</code>, <code>Number</code>, <code>uuid.UUID</code>, <code>secure_filename</code></td><td>Everything</td></tr>
+<tr><td><code>html.escape</code>, <code>escapeHtml</code>, <code>encodeForHTML</code>, <code>HtmlUtils.htmlEscape</code></td><td>HTML (<code>xss</code>) only, not SQL</td></tr>
+<tr><td><code>shlex.quote</code>, <code>shellescape</code>, <code>encodeForOS</code></td><td>Shell commands</td></tr>
+<tr><td><code>path.basename</code>, <code>os.path.basename</code></td><td>File paths</td></tr>
+<tr><td><code>re.escape</code>, <code>escapeRegExp</code>, <code>Pattern.quote</code></td><td>Regular expressions</td></tr>
+<tr><td><code>escape_filter_chars</code>, <code>encodeForLDAP</code></td><td>LDAP filters</td></tr>
+</tbody></table></div></section>
+
+<section class="section" id="accuracy"><h2>Measured accuracy</h2>
+<p>The <a href="https://owasp.org/www-project-benchmark/">OWASP Benchmark</a> is a set of small labelled test cases: each is a real vulnerability or a safe look-alike. OWASP scores a tool by the share of vulnerable cases it finds minus the share of safe cases it flags, so 0 is no better than guessing and +100 is perfect.</p>
+<div class="table-wrap"><table><thead><tr><th>Benchmark</th><th>Injection cases</th><th>Before (1.2.4)</th><th>1.2.5</th></tr></thead><tbody>
+<tr><td>BenchmarkJava</td><td>1,572</td><td>+3.0</td><td>+100: all found, no false alarms</td></tr>
+<tr><td>BenchmarkPython</td><td>677</td><td>+4.0</td><td>+100: all found, no false alarms</td></tr>
+</tbody></table></div>
+<p>The benchmarks are small synthetic cases, so this isn't proof of the same on real applications, and Node.js has no labelled benchmark. To repeat the measurement, clone a benchmark and run <code>scripts/audit_benchmark.py</code> from the AIWAF repository:</p>
+<pre><code class="language-bash">python scripts/audit_benchmark.py --source ../BenchmarkPython --language python
+java -cp &lt;classpath&gt; com.aiwaf.cli.AiwafConsole audit ../BenchmarkJava/src --format json --output java.json
+python scripts/audit_benchmark.py --source ../BenchmarkJava --report java.json</code></pre></section>
+
+<section class="section" id="ci"><h2>Use it in CI</h2>
+<p><strong>Code scanning.</strong> <code>--format sarif</code> writes SARIF 2.1.0 with one rule per operation and stable fingerprints, so GitHub code scanning shows findings on pull requests and tracks them across commits:</p>
+<pre><code class="language-yaml">- run: aiwaf audit . --format sarif --output aiwaf.sarif
+- uses: github/codeql-action/upload-sarif@v4
+  with:
+    sarif_file: aiwaf.sarif</code></pre>
+<p><strong>Only new findings.</strong> Save a JSON report once, and pass it as a baseline. Findings are matched by file, operation, call, function and input, not by line, so moved code still matches:</p>
+<pre><code class="language-bash">aiwaf audit . --format json --output aiwaf-baseline.json
+aiwaf audit . --baseline aiwaf-baseline.json --fail-on-findings</code></pre>
+<p><strong>Reviewed findings.</strong> A comment <code>aiwaf: ignore</code> on a finding's line or the line above leaves it out, and <code>aiwaf: ignore[sql, xss]</code> leaves out only those operations. The report counts what it left out.</p>
+<pre><code class="language-python">cursor.execute(query)  # aiwaf: ignore[sql] -- query is built from constants above</code></pre></section>
+
+<section class="section" id="route-checks"><h2>Route checks from findings</h2>
+<p><code>aiwaf init</code> audits your source as it builds the route manifest, and <code>aiwaf audit --manifest &lt;file&gt;</code> refreshes the saved findings. Requests to those routes are then checked for patterns that matter to that operation, in the parameter that reaches it, and blocked with <code>403</code> by default. Set <code>AIWAF_INJECTION_RISK_MODE</code> to <code>log</code> to only log matches, or <code>off</code>. In this release the runtime checks cover <code>sql</code>, <code>nosql</code>, <code>command</code>, <code>path</code>, <code>ssrf</code>, <code>code</code>, <code>template</code> and <code>deserialization</code>; findings of the other operations are saved in the manifest without a runtime check. See <a href="{{ '/docs/configuration' | relative_url }}">configuration</a>.</p></section>
+
+<section class="section" id="limits"><h2>What it can miss</h2>
+<ul>
+<li>Reflection, dynamic calls, and code in installed libraries.</li>
+<li>Helpers more than three calls deep.</li>
+<li>Node.js <code>package.json</code> <code>imports</code> (<code>#alias</code>) and subpath <code>exports</code> maps.</li>
+<li>Java interfaces with more than five implementations.</li>
+<li>Python treats a project function as an HTML escaper when its name says so, such as <code>escape_for_html</code>; a misleadingly named function can hide an XSS finding.</li>
+</ul>
+<p>A clean report doesn't prove the code is safe. Continue with <a href="{{ '/docs/testing' | relative_url }}">testing</a> and <a href="{{ '/docs/configuration' | relative_url }}">configuration</a>.</p></section>
+</main>
+        </div>
+    </div>
+
+    <script>
+        // Header scroll effect
+        const header = document.querySelector('.header');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 100) {
+                header.style.background = 'rgba(16, 16, 30, 0.95)';
+            } else {
+                header.style.background = 'rgba(16, 16, 30, 0.9)';
+            }
+        });
+    </script>
+</body>
+</html>
